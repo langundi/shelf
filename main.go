@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -56,7 +57,18 @@ func run(ctx context.Context, c *cli.Command) error {
 	if c.NArg() != 1 {
 		return cli.Exit("usage: shelf <project-name> [flags]", 2)
 	}
+
 	name := c.Args().First()
+	// check if the directory already exists
+	exists, err := dirExists(name)
+	if err != nil {
+		fmt.Println("error checking directory:", err)
+		return nil
+	}
+	if exists {
+		fmt.Printf("directory %s already exists, use another name\n", name)
+		return nil
+	}
 
 	dirs := []string{
 		"cmd/api",
@@ -74,8 +86,6 @@ func run(ctx context.Context, c *cli.Command) error {
 			return err
 		}
 	}
-
-	fmt.Println("created project", name)
 
 	if c.Bool("init") {
 		if err := initialize(); err != nil {
@@ -98,6 +108,18 @@ func run(ctx context.Context, c *cli.Command) error {
 		}
 	}
 	return nil
+}
+
+// Check if the directory already exists
+func dirExists(path string) (bool, error) {
+	info, err := os.Stat(path)
+	if err == nil {
+		return info.IsDir(), nil
+	}
+	if errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	}
+	return false, err
 }
 
 func initialize() error {
