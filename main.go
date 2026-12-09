@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 
 	"github.com/urfave/cli/v3"
 )
@@ -55,9 +56,38 @@ func run(ctx context.Context, c *cli.Command) error {
 	if c.NArg() != 1 {
 		return cli.Exit("usage: shelf <project-name> [flags]", 2)
 	}
+	name := c.Args().First()
 
-	// name := c.Args().First()
-	// make root folder here
+	api := filepath.Join(name, "cmd", "api")
+	if err := os.MkdirAll(api, 0755); err != nil {
+		return err
+	}
+	migrate := filepath.Join(name, "cmd", "migrate")
+	if err := os.MkdirAll(migrate, 0755); err != nil {
+		return err
+	}
+	services := filepath.Join(name, "internal", "services")
+	if err := os.MkdirAll(services, 0755); err != nil {
+		return err
+	}
+	handlers := filepath.Join(name, "internal", "handlers")
+	if err := os.MkdirAll(handlers, 0755); err != nil {
+		return err
+	}
+	middlewares := filepath.Join(name, "internal", "middlewares")
+	if err := os.MkdirAll(middlewares, 0755); err != nil {
+		return err
+	}
+	db := filepath.Join(name, "internal", "db")
+	if err := os.MkdirAll(db, 0755); err != nil {
+		return err
+	}
+	bin := filepath.Join(name, "bin")
+	if err := os.MkdirAll(bin, 0755); err != nil {
+		return err
+	}
+
+	fmt.Println("created project", name)
 
 	if c.Bool("init") {
 		if err := initialize(); err != nil {
@@ -83,7 +113,7 @@ func run(ctx context.Context, c *cli.Command) error {
 }
 
 func initialize() error {
-	fmt.Printf("initialize")
+	fmt.Println("initialize")
 	return nil
 }
 
