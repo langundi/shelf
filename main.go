@@ -121,7 +121,7 @@ func run(ctx context.Context, c *cli.Command) error {
 		}
 	}
 	if c.Bool("makefile") {
-		if err := createMakefile(); err != nil {
+		if err := createMakefile(project); err != nil {
 			return err
 		}
 	}
@@ -168,7 +168,7 @@ func initialize(project string) error {
 	return nil
 }
 
-// Create empty .env file
+// Create .env
 func createEnv(project string) error {
 	path := filepath.Join(project, ".env")
 	if err := os.WriteFile(path, nil, 0o644); err != nil {
@@ -178,7 +178,7 @@ func createEnv(project string) error {
 	return nil
 }
 
-// Create docker compose file
+// Create docker compose
 func createDockerCompose(project string) error {
 	path := filepath.Join(project, "docker-compose.yml")
 	if err := os.WriteFile(path, nil, 0o644); err != nil {
@@ -188,7 +188,12 @@ func createDockerCompose(project string) error {
 	return nil
 }
 
-func createMakefile() error {
+// Create makefile
+func createMakefile(project string) error {
+	path := filepath.Join(project, "Makefile")
+	if err := os.WriteFile(path, nil, 0o644); err != nil {
+		return err
+	}
 	fmt.Println("makefile created")
 	return nil
 }
