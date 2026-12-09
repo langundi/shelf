@@ -19,6 +19,12 @@ func main() {
 }
 `
 
+const helpMsg = `usage:
+shelf <project-name> [flags]
+
+help:
+shelf --help, -h`
+
 func main() {
 	cli.VersionFlag = &cli.BoolFlag{
 		Name:    "version",
@@ -35,22 +41,22 @@ func main() {
 			&cli.BoolFlag{
 				Name:    "init",
 				Aliases: []string{"i"},
-				Usage:   "Initialize go mod file",
+				Usage:   "initialize go mod file",
 			},
 			&cli.BoolFlag{
 				Name:    "env",
 				Aliases: []string{"e"},
-				Usage:   "Generate .env file",
+				Usage:   "create .env",
 			},
 			&cli.BoolFlag{
 				Name:    "docker",
 				Aliases: []string{"d"},
-				Usage:   "Generate docker compose file",
+				Usage:   "create docker compose",
 			},
 			&cli.BoolFlag{
 				Name:    "makefile",
 				Aliases: []string{"m"},
-				Usage:   "Generate Makefile",
+				Usage:   "create makefile",
 			},
 		},
 		Action: run,
@@ -63,7 +69,7 @@ func main() {
 
 func run(ctx context.Context, c *cli.Command) error {
 	if c.NArg() != 1 {
-		return cli.Exit("usage: shelf <project-name> [flags]", 2)
+		return cli.Exit(helpMsg, 2)
 	}
 
 	project := c.Args().First()
