@@ -58,33 +58,21 @@ func run(ctx context.Context, c *cli.Command) error {
 	}
 	name := c.Args().First()
 
-	api := filepath.Join(name, "cmd", "api")
-	if err := os.MkdirAll(api, 0755); err != nil {
-		return err
+	dirs := []string{
+		"cmd/api",
+		"cmd/migrate",
+		"internal/services",
+		"internal/handlers",
+		"internal/middlewares",
+		"internal/db",
+		"bin",
 	}
-	migrate := filepath.Join(name, "cmd", "migrate")
-	if err := os.MkdirAll(migrate, 0755); err != nil {
-		return err
-	}
-	services := filepath.Join(name, "internal", "services")
-	if err := os.MkdirAll(services, 0755); err != nil {
-		return err
-	}
-	handlers := filepath.Join(name, "internal", "handlers")
-	if err := os.MkdirAll(handlers, 0755); err != nil {
-		return err
-	}
-	middlewares := filepath.Join(name, "internal", "middlewares")
-	if err := os.MkdirAll(middlewares, 0755); err != nil {
-		return err
-	}
-	db := filepath.Join(name, "internal", "db")
-	if err := os.MkdirAll(db, 0755); err != nil {
-		return err
-	}
-	bin := filepath.Join(name, "bin")
-	if err := os.MkdirAll(bin, 0755); err != nil {
-		return err
+
+	for _, d := range dirs {
+		p := filepath.Join(name, d)
+		if err := os.MkdirAll(p, 0755); err != nil {
+			return err
+		}
 	}
 
 	fmt.Println("created project", name)
