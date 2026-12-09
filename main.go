@@ -11,6 +11,12 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
+const mainGo = `package main
+
+func main() {
+}
+`
+
 func main() {
 	cli.VersionFlag = &cli.BoolFlag{
 		Name:    "version",
@@ -82,9 +88,14 @@ func run(ctx context.Context, c *cli.Command) error {
 
 	for _, d := range dirs {
 		p := filepath.Join(name, d)
-		if err := os.MkdirAll(p, 0755); err != nil {
+		if err := os.MkdirAll(p, 0o755); err != nil {
 			return err
 		}
+	}
+
+	path := filepath.Join(name, dirs[0], "main.go")
+	if err := os.WriteFile(path, []byte(mainGo), 0o644); err != nil {
+		return err
 	}
 
 	if c.Bool("init") {
