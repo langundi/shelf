@@ -116,7 +116,7 @@ func run(ctx context.Context, c *cli.Command) error {
 		}
 	}
 	if c.Bool("docker") {
-		if err := createDockerCompose(); err != nil {
+		if err := createDockerCompose(project); err != nil {
 			return err
 		}
 	}
@@ -178,7 +178,12 @@ func createEnv(project string) error {
 	return nil
 }
 
-func createDockerCompose() error {
+// Create docker compose file
+func createDockerCompose(project string) error {
+	path := filepath.Join(project, "docker-compose.yml")
+	if err := os.WriteFile(path, nil, 0o644); err != nil {
+		return err
+	}
 	fmt.Println("docker compose created")
 	return nil
 }
