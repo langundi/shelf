@@ -106,15 +106,12 @@ func run(ctx context.Context, c *cli.Command) error {
 		if err := initialize(project); err != nil {
 			// Removes project directory when error occured
 			rm := exec.Command("rm", "-rf", project)
-			_, err := rm.CombinedOutput()
-			if err != nil {
-				return err
-			}
+			rm.CombinedOutput()
 			return err
 		}
 	}
 	if c.Bool("env") {
-		if err := createEnv(); err != nil {
+		if err := createEnv(project); err != nil {
 			return err
 		}
 	}
@@ -171,7 +168,12 @@ func initialize(project string) error {
 	return nil
 }
 
-func createEnv() error {
+// Create empty .env file
+func createEnv(project string) error {
+	path := filepath.Join(project, ".env")
+	if err := os.WriteFile(path, nil, 0o644); err != nil {
+		return err
+	}
 	fmt.Println(".env created")
 	return nil
 }
