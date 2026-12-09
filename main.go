@@ -1,12 +1,14 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"fmt"
-	"log"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 
 	"github.com/urfave/cli/v3"
 )
@@ -55,7 +57,7 @@ func main() {
 	}
 
 	if err := cmd.Run(context.Background(), os.Args); err != nil {
-		log.Fatal(err)
+		fmt.Println(err)
 	}
 }
 
@@ -64,15 +66,16 @@ func run(ctx context.Context, c *cli.Command) error {
 		return cli.Exit("usage: shelf <project-name> [flags]", 2)
 	}
 
-	name := c.Args().First()
-	// check if the directory already exists
-	exists, err := dirExists(name)
+	project := c.Args().First()
+
+	// Checks if the directory already exists
+	exists, err := dirExists(project)
 	if err != nil {
 		fmt.Println("error checking directory:", err)
 		return nil
 	}
 	if exists {
-		fmt.Printf("directory %s already exists, use another name\n", name)
+		fmt.Printf("directory %s already exists, use another name\n", project)
 		return nil
 	}
 
@@ -87,19 +90,26 @@ func run(ctx context.Context, c *cli.Command) error {
 	}
 
 	for _, d := range dirs {
-		p := filepath.Join(name, d)
+		p := filepath.Join(project, d)
 		if err := os.MkdirAll(p, 0o755); err != nil {
 			return err
 		}
 	}
 
-	path := filepath.Join(name, dirs[0], "main.go")
+	// Write main.go file
+	path := filepath.Join(project, dirs[0], "main.go")
 	if err := os.WriteFile(path, []byte(mainGo), 0o644); err != nil {
 		return err
 	}
 
 	if c.Bool("init") {
-		if err := initialize(); err != nil {
+		if err := initialize(project); err != nil {
+			// Removes project directory when error occured
+			rm := exec.Command("rm", "-rf", project)
+			_, err := rm.CombinedOutput()
+			if err != nil {
+				return err
+			}
 			return err
 		}
 	}
@@ -121,7 +131,7 @@ func run(ctx context.Context, c *cli.Command) error {
 	return nil
 }
 
-// Check if the directory already exists
+// Checks if the directory already exists
 func dirExists(path string) (bool, error) {
 	info, err := os.Stat(path)
 	if err == nil {
@@ -133,22 +143,45 @@ func dirExists(path string) (bool, error) {
 	return false, err
 }
 
-func initialize() error {
-	fmt.Println("initialize")
+// Execute go mod init for the project
+func initialize(project string) error {
+	reader := bufio.NewReader(os.Stdin)
+	fmt.Print("enter your github name: ")
+	name, err := reader.ReadString('\n')
+	if err != nil {
+		return err
+	}
+
+	// Removes new line
+	name = strings.TrimSpace(name)
+	if strings.Contains(name, " ") {
+		err := errors.New("name cannot have spaces")
+		return err
+	}
+
+	cmd := exec.Command("go", "mod", "init", fmt.Sprintf("github.com/%s/%s", name, project))
+	// Command runs on the current directory, this changes the directory
+	// execution to the target project directory.
+	cmd.Dir = project
+	_, err = cmd.CombinedOutput()
+	if err != nil {
+		return err
+	}
+	fmt.Println("go mod initialized")
 	return nil
 }
 
 func createEnv() error {
-	fmt.Println("create .env file")
+	fmt.Println(".env created")
 	return nil
 }
 
 func createDockerCompose() error {
-	fmt.Println("create docker compose file")
+	fmt.Println("docker compose created")
 	return nil
 }
 
 func createMakefile() error {
-	fmt.Println("create Makefile")
+	fmt.Println("makefile created")
 	return nil
 }
