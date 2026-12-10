@@ -39,6 +39,11 @@ func main() {
 		ArgsUsage: "<project-name>",
 		Flags: []cli.Flag{
 			&cli.BoolFlag{
+				Name:    "all",
+				Aliases: []string{"a"},
+				Usage:   "enable all options (i, e, d, m)",
+			},
+			&cli.BoolFlag{
 				Name:    "init",
 				Aliases: []string{"i"},
 				Usage:   "initialize go mod file",
@@ -108,6 +113,25 @@ func run(ctx context.Context, c *cli.Command) error {
 		return err
 	}
 
+	if c.Bool("all") {
+		if err := initialize(project); err != nil {
+			// Removes project directory when error occured
+			rm := exec.Command("rm", "-rf", project)
+			rm.CombinedOutput()
+			return err
+		}
+		if err := createEnv(project); err != nil {
+			return err
+		}
+		if err := createDockerCompose(project); err != nil {
+			return err
+		}
+		if err := createMakefile(project); err != nil {
+			return err
+		}
+		// Prevent doing the other flags
+		return nil
+	}
 	if c.Bool("init") {
 		if err := initialize(project); err != nil {
 			// Removes project directory when error occured
@@ -158,7 +182,7 @@ func initialize(project string) error {
 	// Removes new line
 	name = strings.TrimSpace(name)
 	if strings.Contains(name, " ") {
-		err := errors.New("name cannot have spaces")
+		err := errors.New("error: name cannot have spaces")
 		return err
 	}
 
@@ -170,7 +194,7 @@ func initialize(project string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Println("go mod initialized")
+	fmt.Println("- go mod initialized")
 	return nil
 }
 
@@ -180,7 +204,7 @@ func createEnv(project string) error {
 	if err := os.WriteFile(path, nil, 0o644); err != nil {
 		return err
 	}
-	fmt.Println(".env created")
+	fmt.Println("- .env created")
 	return nil
 }
 
@@ -190,7 +214,7 @@ func createDockerCompose(project string) error {
 	if err := os.WriteFile(path, nil, 0o644); err != nil {
 		return err
 	}
-	fmt.Println("docker compose created")
+	fmt.Println("- docker compose created")
 	return nil
 }
 
@@ -200,6 +224,6 @@ func createMakefile(project string) error {
 	if err := os.WriteFile(path, nil, 0o644); err != nil {
 		return err
 	}
-	fmt.Println("makefile created")
+	fmt.Println("- makefile created")
 	return nil
 }
