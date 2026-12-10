@@ -25,6 +25,13 @@ shelf <project-name> [flags]
 help:
 shelf --help, -h`
 
+var steps = []step{
+	{"init", initialize},
+	{"env", createEnv},
+	{"docker", createDockerCompose},
+	{"makefile", createMakefile},
+}
+
 func main() {
 	cli.VersionFlag = &cli.BoolFlag{
 		Name:    "version",
@@ -76,7 +83,6 @@ func run(ctx context.Context, c *cli.Command) error {
 	if c.NArg() != 1 {
 		return cli.Exit(helpMsg, 2)
 	}
-
 	project := c.Args().First()
 
 	// Checks if the directory already exists
@@ -113,49 +119,21 @@ func run(ctx context.Context, c *cli.Command) error {
 		return err
 	}
 
-	if c.Bool("all") {
-		if err := initialize(project); err != nil {
-			// Removes project directory when error occured
-			rm := exec.Command("rm", "-rf", project)
-			rm.CombinedOutput()
-			return err
+	all := c.Bool("all")
+	for _, s := range steps {
+		// Skip all flags
+		if !all && !c.Bool(s.flag) {
+			continue
 		}
-		if err := createEnv(project); err != nil {
-			return err
-		}
-		if err := createDockerCompose(project); err != nil {
-			return err
-		}
-		if err := createMakefile(project); err != nil {
-			return err
-		}
-		// Prevent doing the other flags
-		return nil
-	}
-	if c.Bool("init") {
-		if err := initialize(project); err != nil {
-			// Removes project directory when error occured
-			rm := exec.Command("rm", "-rf", project)
-			rm.CombinedOutput()
+		// Run flag
+		if err := s.exec(project); err != nil {
+			os.RemoveAll(project)
 			return err
 		}
 	}
-	if c.Bool("env") {
-		if err := createEnv(project); err != nil {
-			return err
-		}
-	}
-	if c.Bool("docker") {
-		if err := createDockerCompose(project); err != nil {
-			return err
-		}
-	}
-	if c.Bool("makefile") {
-		if err := createMakefile(project); err != nil {
-			return err
-		}
-	}
-	return nil
+
+	// Draw folder structure
+	return printTree(project)
 }
 
 // Checks if the directory already exists
@@ -170,7 +148,7 @@ func dirExists(path string) (bool, error) {
 	return false, err
 }
 
-// Execute go mod init for the project
+// Execute go mod init command
 func initialize(project string) error {
 	reader := bufio.NewReader(os.Stdin)
 	fmt.Print("enter your github name: ")
