@@ -59,3 +59,14 @@ func TestCreateDockerCompose(t *testing.T) {
 		t.Fatalf("docker-compose.yml was not created: %v", err)
 	}
 }
+
+func TestCreateMakefile(t *testing.T) {
+	project := t.TempDir()
+
+	if err := createMakefile(project); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(project, string(MakeFile))); err != nil {
+		t.Fatalf("makefile was not created: %v", err)
+	}
+}
