@@ -25,6 +25,12 @@ shelf <project-name> [flags]
 help:
 shelf --help, -h`
 
+const (
+	EnvFile    file = ".env"
+	DockerFile file = "docker-compose.yaml"
+	MakeFile   file = "Makefile"
+)
+
 var steps = []step{
 	{"init", initialize},
 	{"env", createEnv},
@@ -178,7 +184,7 @@ func initialize(project string) error {
 
 // Create .env
 func createEnv(project string) error {
-	path := filepath.Join(project, ".env")
+	path := filepath.Join(project, string(EnvFile))
 	if err := os.WriteFile(path, nil, 0o644); err != nil {
 		return err
 	}
@@ -188,7 +194,7 @@ func createEnv(project string) error {
 
 // Create docker compose
 func createDockerCompose(project string) error {
-	path := filepath.Join(project, "docker-compose.yml")
+	path := filepath.Join(project, string(DockerFile))
 	if err := os.WriteFile(path, nil, 0o644); err != nil {
 		return err
 	}
@@ -198,7 +204,7 @@ func createDockerCompose(project string) error {
 
 // Create makefile
 func createMakefile(project string) error {
-	path := filepath.Join(project, "Makefile")
+	path := filepath.Join(project, string(MakeFile))
 	if err := os.WriteFile(path, nil, 0o644); err != nil {
 		return err
 	}
