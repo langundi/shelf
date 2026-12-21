@@ -45,7 +45,13 @@ func main() {
 		Usage:   "show version",
 	}
 
-	cmd := &cli.Command{
+	if err := newApp().Run(context.Background(), os.Args); err != nil {
+		fmt.Println(err)
+	}
+}
+
+func newApp() *cli.Command {
+	return &cli.Command{
 		Name:      "shelf",
 		Usage:     "generate folder structure for go backend",
 		Version:   "0.1.0",
@@ -78,10 +84,6 @@ func main() {
 			},
 		},
 		Action: run,
-	}
-
-	if err := cmd.Run(context.Background(), os.Args); err != nil {
-		fmt.Println(err)
 	}
 }
 
