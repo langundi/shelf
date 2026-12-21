@@ -1,10 +1,80 @@
 package main
 
 import (
+	"context"
 	"os"
+	"path"
 	"path/filepath"
 	"testing"
+
+	"github.com/urfave/cli/v3"
 )
+
+func runApp(t *testing.T, args ...string) error {
+	t.Helper()
+	app := newApp()
+	app.ExitErrHandler = func(context.Context, *cli.Command, error) {}
+	return app.Run(context.Background(), append([]string{"shelf"}, args...))
+}
+
+func exists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}
+
+func TestFlags(t *testing.T) {
+	tests := []struct {
+		name    string
+		args    []string
+		want    []string
+		notWant []string
+	}{
+		{
+			name:    "no flags",
+			args:    []string{"app"},
+			want:    []string{"cmd/api/main.go", "internal/db", "bin"},
+			notWant: []string{string(EnvFile), string(DockerFile), string(MakeFile)},
+		},
+		{
+			name:    "env only",
+			args:    []string{"-e", "app"},
+			want:    []string{string(EnvFile)},
+			notWant: []string{string(DockerFile), string(MakeFile)},
+		},
+		{
+			name:    "docker and makefile",
+			args:    []string{"-d", "-m", "app"},
+			want:    []string{string(DockerFile), string(MakeFile)},
+			notWant: []string{string(EnvFile)},
+		},
+		{
+			name:    "long names",
+			args:    []string{"--env", "--makefile", "app"},
+			want:    []string{string(EnvFile), string(MakeFile)},
+			notWant: []string{string(DockerFile)},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+
+			if err := runApp(t, tt.args...); err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			for _, p := range tt.want {
+				if !exists(path.Join("app", p)) {
+					t.Errorf("expected %s to exists", p)
+				}
+			}
+			for _, p := range tt.notWant {
+				if exists(path.Join("app", p)) {
+					t.Errorf("expected %s to NOT exists", p)
+				}
+			}
+		})
+	}
+}
 
 func TestDirExists(t *testing.T) {
 	// Make a temporary directory and file
