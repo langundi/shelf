@@ -48,3 +48,14 @@ func TestCreateEnv(t *testing.T) {
 		t.Fatalf(".env was not created: %v", err)
 	}
 }
+
+func TestCreateDockerCompose(t *testing.T) {
+	project := t.TempDir()
+
+	if err := createDockerCompose(project); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(project, string(DockerFile))); err != nil {
+		t.Fatalf("docker-compose.yml was not created: %v", err)
+	}
+}
